@@ -115,13 +115,20 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
     func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if url.scheme == "app" { return decisionHandler(.allow) }
-        if url.isWeb, action.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+        if url.isWeb, action.navigationType == .linkActivated { openWeb(url) }
         decisionHandler(.cancel)
     }
 
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url, url.isWeb { NSWorkspace.shared.open(url) }
+        if let url = action.request.url, url.isWeb { openWeb(url) }
         return nil
+    }
+
+    private func openWeb(_ url: URL) {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["BETTERBOOKMARKS_TEST"] != nil { return print("OPEN", url.absoluteString) }
+        #endif
+        NSWorkspace.shared.open(url)
     }
 
     func webView(_ w: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { link, same, tagsOf, pathOf, readLinks, dedupe, find, books, planImport, exportHtml, newCovers, COVERS } from '../web/core.js';
+import { link, same, tagsOf, pathOf, readLinks, dedupe, find, books, chapters, sites, repath, planImport, exportHtml, newCovers, COVERS } from '../web/core.js';
 import { ICONS, iconFor } from '../web/icons.js';
 const mk = o => readLinks(o);
 test('only web addresses are accepted', () => {
@@ -50,4 +50,20 @@ test('icons suit the name, whole words only', () => {
   const n = s => ICONS[iconFor(s)][0];
   assert.deepEqual(['Networking', 'Work', 'Personal', 'Home Projects', 'Recipes', 'Reading', 'Photography', 'Travel'].map(n), ['Network', 'Briefcase', 'Person', 'House', 'Fork and spoon', 'Open book', 'Camera', 'Plane']);
   assert.equal(n('Homework'), 'Bookmark'); assert.equal(n('Zzz'), 'Bookmark'); assert.equal(n(''), 'Loose pages');
+});
+
+test('chapters nest, count everything below, and can be empty', () => {
+  const l = mk({ a: { u: 'https://x.com/1', f: 'Net / Wifi / Cisco' }, b: { u: 'https://x.com/2', f: 'Net / Wifi' }, c: { u: 'https://y.com', f: 'Net' }, d: { u: 'https://z.com', f: 'Network / Other' } });
+  const made = ['Net / Empty', 'Net'];
+  assert.deepEqual(chapters(l, 'Net', made).map(c => [c.path, c.items.length]), [['Net / Empty', 0], ['Net / Wifi', 2]]);
+  assert.deepEqual(chapters(l, 'Net / Wifi').map(c => c.name), ['Cisco']); assert.deepEqual(chapters(l, ''), []);
+  assert.deepEqual(books(l, made).map(b => b.name).sort(), ['Net', 'Network']);
+  assert.deepEqual(sites(l), [['x.com', 2]]);
+});
+test('renaming or removing a chapter carries what is inside, and can be undone', () => {
+  const l = mk({ a: { u: 'https://x.com/1', f: 'Net / Wifi / Cisco' }, b: { u: 'https://x.com/2', f: 'Net / Wifi 2' } }), made = ['Net / Wifi / New'];
+  const r = repath(l, made, 'Net / Wifi', 'Net / Air');
+  assert.deepEqual(Object.values(r.links).map(i => i.f), ['Net / Air / Cisco']);
+  assert.deepEqual(r.names, { 'Net / Wifi / New': null, 'Net / Air / New': true }); assert.deepEqual(r.back, { 'Net / Wifi / New': true, 'Net / Air / New': null });
+  assert.deepEqual(Object.values(repath(l, made, 'Net / Wifi', 'Net').links).map(i => i.f), ['Net / Cisco']);
 });

@@ -1,4 +1,4 @@
-import { FAVORITE, hash, link, same, host, tagsOf, pathOf, inside, bare, readLinks, groups, dedupe, find, books, planImport, exportHtml, newCovers } from './core.js';
+import { FAVORITE, hash, link, same, host, tagsOf, pathOf, inside, bare, readLinks, groups, dedupe, find, books, chapters, sites, repath, planImport, exportHtml, newCovers } from './core.js';
 import { makeStore, parse } from './store.js';
 import { host as bridge, native } from './host.js';
 import { Spring, still } from './motion.js';
@@ -17,9 +17,11 @@ let store = null, ready = false, items = [], covers = {}, made = [];
 let view = { k: 'home' }, sel = null, everywhere = true, shown = [], drawn = 0, last = null, keep = new Set();
 let mode = memo('mode') === 'rows' ? 'rows' : 'shelf', bookSort = memo('bookSort') || 'recent';
 const pick = new Set();
-const title = name => name || 'Loose pages';
+const rootOf = path => path.split(' / ')[0], leaf = path => path.split(' / ').pop(), parentOf = path => path.split(' / ').slice(0, -1).join(' / ');
+const title = path => leaf(path || '') || 'Loose pages';
+let look = memo('look') === 'rows' ? 'rows' : 'cards', opened = {}; try { opened = JSON.parse(memo('opened') || '{}'); } catch {}
 const shelfOf = i => i.f.split(' / ')[0], within = name => items.filter(i => name ? inside(i.f, name) : !i.f);
-const coverOf = name => readCover(name, covers), faved = i => i.g.includes(FAVORITE);
+const coverOf = name => readCover(rootOf(name), covers), faved = i => i.g.includes(FAVORITE);
 for (const n of document.querySelectorAll('[data-ui]')) n.prepend(icon(UI[n.dataset.ui]));
 for (const n of document.querySelectorAll('[data-ui-end]')) n.append(icon(UI[n.dataset.uiEnd]));
 
@@ -46,18 +48,19 @@ const scoped = () => view.k === 'f' && !everywhere;
 function choose() {
   const q = query(); let l = items;
   if (q) return find(scoped() ? within(view.v) : l, q);
-  if (view.k === 'f') l = within(view.v);
+  if (view.k === 'f') { l = within(view.v); if (view.s) l = l.filter(i => i.h === view.s); else if (look === 'cards') l = l.filter(i => i.f === view.v); }
   if (view.k === 'g') l = l.filter(i => i.g.includes(view.v));
   if (view.k === 'fav') l = l.filter(faved);
   if (view.k === 'd') return groups(items).flat();
   const by = { new: (a, b) => b.a - a.a, old: (a, b) => a.a - b.a, name: (a, b) => a.t.localeCompare(b.t), site: (a, b) => a.h.localeCompare(b.h) || a.t.localeCompare(b.t) };
   if (view.k === 'home' || view.k === 'new') return [...l].sort(by.new).slice(0, view.k === 'home' ? 6 : RECENT);
-  return [...l].sort((a, b) => (view.k === 'f' ? a.f.localeCompare(b.f) : 0) || by[$('sort').value](a, b));
+  return [...l].sort((a, b) => (view.k === 'f' && look === 'rows' ? a.f.localeCompare(b.f) : 0) || by[$('sort').value](a, b));
 }
 function label(i) {
   if (query() || view.k === 'home') return null;
   if (view.k === 'd') return i.key;
-  if (view.k === 'f') return i.f.split(' / ').slice(1).join(' / ') || null;
+  if (view.k === 'f' && look === 'rows') return i.f.slice(view.v.length + 3) || null;
+  if (view.k === 'f') return shown.length > 24 && /new|old/.test($('sort').value) ? i.a ? String(new Date(i.a).getFullYear()) : 'No date' : null; // cards are grouped by year
   const s = view.k === 'new' ? 'new' : $('sort').value;
   return s === 'site' ? i.h : s === 'name' ? null : i.a ? new Date(i.a).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'No date';
 }
@@ -73,17 +76,17 @@ function shelved() { // collections in the chosen order
 
 /* Opening a book: its cover travels from the shelf to the collection's header on one spring. Go back at any
    moment and the same spring turns round from wherever it is. The page underneath is already live. */
-let flight = null, shelfY = 0;
+let flight = null, shelfY = 0; const spots = new Map(); // where each page was scrolled to
 const boxOf = n => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; };
 const onShelf = name => [...$('hero').querySelectorAll('.shelf .book')].find(b => b.dataset.name === name), inHead = () => $('hero').querySelector('.about .book');
 const hide = on => { for (const b of [flight && onShelf(flight.name), inHead()]) if (b) b.style.visibility = on ? 'hidden' : ''; };
 function land() { if (!flight) return; const f = flight; f.s.set(f.s.x); f.n.remove(); hide(false); flight = null; }
-function go(v, from) {
-  const opening = v.k === 'f' && view.k === 'home' && !!from, back = v.k === 'home' && view.k === 'f', name = opening ? v.v : back ? view.v : null;
+function go(v, from, y = 0) {
+  const opening = v.k === 'f' && view.k === 'home' && !!from, back = v.k === 'home' && view.k === 'f', name = opening ? v.v : back ? rootOf(view.v) : null;
   const A = opening ? boxOf(from) : null, B = back && inHead() ? boxOf(inHead()) : null;
-  if (view.k === 'home') shelfY = $('main').scrollTop;
+  if (view.k === 'home') shelfY = $('main').scrollTop; else if (view.k === 'f' && !query()) spots.set(view.v + '\n' + (view.s || ''), $('main').scrollTop);
   if (flight && flight.name !== name) land();
-  view = v; $('q').value = ''; everywhere = true; pick.clear(); if (v.k === 'f') sel = v.v; drawer(false); draw(); $('main').scrollTo(0, v.k === 'home' ? shelfY : 0);
+  view = v; $('q').value = ''; everywhere = v.k !== 'f'; pick.clear(); if (v.k === 'f') sel = rootOf(v.v); drawer(false); draw(); $('main').scrollTo(0, v.k === 'home' ? shelfY : y); navs.find(b => b.getAttribute('aria-current') === 'page')?.scrollIntoView({ block: 'nearest' });
   if (name === null || still()) return land();
   const end = opening ? inHead() : onShelf(name); if (!end) return land();
   if (!flight) {
@@ -95,6 +98,11 @@ function go(v, from) {
   const f = flight, p = f.p ?? f.s.x; f.p = undefined; if (opening) { f.A = A; f.B = boxOf(end); } else { f.A = boxOf(end); f.B ??= B; }
   f.n.style.setProperty('--bw', Math.max(f.A.w, f.B.w) + 'px'); hide(true);
   if (!f.s.moving) f.s.set(p); f.s.to(opening ? 1 : 0, { response: .38, rest: land });
+}
+
+function up() { // one step out: from a site, to the chapter around this one, to the shelf
+  if (view.k !== 'f' || !view.s && !view.v.includes(' / ')) return go({ k: 'home' });
+  const v = view.s ? view.v : parentOf(view.v); go({ k: 'f', v }, null, spots.get(v + '\n') || 0);
 }
 
 /* When rows or books change places they slide from where they were. Additive, so a second change blends in. */
@@ -121,33 +129,38 @@ const open = name => go({ k: 'f', v: name }, onShelf(name));
 const tapped = name => tight.matches || view.k !== 'home' ? open(name) : select(name);
 function bookMenu(name, at) {
   const n = within(name).length;
+  const inner = name.includes(' / '), what = inner ? 'chapter' : 'collection';
   openMenu([
-    view.k === 'f' && view.v === name ? undefined : { label: 'Open collection', keys: '↩', run: () => open(name) },
-    { label: 'Add link here…', run: () => add({ f: name, back: 0 }) }, null,
-    { label: name ? 'Rename or customize…' : 'Customize cover…', run: () => customize(name) },
-    n ? { label: 'Export collection…', run: () => exportAll(within(name), name) } : undefined,
-    ...name ? [null, { label: 'Delete collection…', danger: true, run: () => removeBook(name) }] : [],
+    view.k === 'f' && view.v === name ? undefined : { label: 'Open ' + what, keys: '↩', run: () => open(name) },
+    { label: 'Add link here…', run: () => add({ f: name, back: 0 }) }, ...name ? [{ label: 'New chapter…', run: () => newChapter(name) }] : [], null,
+    inner ? { label: 'Rename…', run: () => renameChapter(name) } : { label: name ? 'Rename or customize…' : 'Customize cover…', run: () => customize(name) },
+    n ? { label: `Export ${what}…`, run: () => exportAll(within(name), title(name)) } : undefined,
+    inner ? { label: 'Remove chapter, keep its links', run: () => act(() => shift(name, parentOf(name), `Removed ${title(name)}. Its links are in ${title(parentOf(name))}`)) } : undefined,
+    ...name ? [null, { label: `Delete ${what}…`, danger: true, run: () => removeBook(name) }] : [],
   ].filter(i => i !== undefined), at, title(name));
 }
 function linkMenu(i, at) {
-  const web = /^https?:/i.test(i.u), at0 = shelfOf(i);
+  const web = /^https?:/i.test(i.u);
   openMenu([
-    ...web ? [{ label: 'Open link', href: i.u }] : [],
+    ...web ? [{ label: 'Open link', href: i.u, run: () => visited(i.id) }] : [],
     { label: 'Copy address', run: () => bridge.copy(i.u).then(() => toast('Copied the address'), () => toast('Copying was blocked. Edit the link to see its address.')) },
     { label: faved(i) ? 'Remove from Favorites' : 'Add to Favorites', run: () => favorite(i) }, null,
     { label: 'Edit…', run: () => edit(i) }, { label: 'Move to collection…', run: () => ask({ head: 'Move link', button: 'Move', fields: ['f'], v: { f: i.f }, done: n => moveTo([i], n.f) }) },
-    view.k === 'f' && at0 === view.v || view.k === 'home' ? undefined : { label: 'Show in ' + title(at0), run: () => go({ k: 'f', v: at0 }) },
+    view.k === 'f' && i.f === view.v && !view.s && !query() || view.k === 'home' ? undefined : { label: 'Show in ' + title(i.f), run: () => go({ k: 'f', v: i.f }) },
     view.k === 'home' ? undefined : { label: pick.has(i.id) ? 'Deselect' : 'Select', run: () => { pick.has(i.id) ? pick.delete(i.id) : pick.add(i.id); draw(true); } }, null,
     { label: 'Delete', danger: true, run: () => act(() => drop([i])) },
   ].filter(i => i !== undefined), at, i.t);
 }
 const favorite = i => act(() => change({ [i.id]: { ...bare(i), g: faved(i) ? i.g.filter(g => g !== FAVORITE) : [...i.g, FAVORITE] } }, faved(i) ? 'Removed from Favorites' : 'Added to Favorites'));
 
-/* ---------- Sidebar ---------- */
+/* ---------- Sidebar: the open collection unfolds its chapters, and each can take dropped links ---------- */
 const navs = [];
+function unfold(path, depth = 1) {
+  return chapters(within(path), path, made).flatMap(c => { const b = nav('f ' + c.path, c.name, UI.all, c.items.length, () => open(c.path), c.path); b.classList.add('deep'); b.style.setProperty('--d', depth); return [b, ...inside(view.v, c.path) ? unfold(c.path, depth + 1) : []]; });
+}
 function nav(now, label, draws, n, run, name) {
   const b = el('button', { className: 'nav', onclick: run }, icon(draws), el('span', { textContent: label })); if (n !== undefined) b.append(el('em', { textContent: n.toLocaleString() }));
-  b.dataset.nav = now; if (name !== undefined) { b.dataset.name = name; b.classList.add('drops'); cloth(b, coverOf(name)); b.ondblclick = () => open(name); b.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); open(name); } }; }
+  b.dataset.nav = now; if (name !== undefined) { b.dataset.name = name; b.classList.add('drops'); cloth(b, coverOf(name)); b.ondblclick = () => { if (view.v !== name) open(name); }; b.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); open(name); } }; }
   navs.push(b); return b;
 }
 function sidebar() {
@@ -158,7 +171,7 @@ function sidebar() {
     nav('home', 'Library', UI.library, undefined, () => go({ k: 'home' })), nav('all', 'All bookmarks', UI.all, items.length, () => go({ k: 'all' })),
     nav('fav', 'Favorites', UI.star, items.filter(faved).length, () => go({ k: 'fav' })), nav('new', 'Recently added', UI.clock, undefined, () => go({ k: 'new' })),
     ...extra ? [nav('d', 'Duplicates', UI.copies, extra, () => go({ k: 'd' }))] : [],
-    el('h3', { textContent: 'Collections' }), ...list.map(b => nav('f ' + b.name, title(b.name), drawing(b.name, coverOf(b.name)), b.n, () => view.k === 'home' && !query() && !tight.matches ? (drawer(false), select(b.name, true)) : open(b.name), b.name)),
+    el('h3', { textContent: 'Collections' }), ...list.flatMap(b => [nav('f ' + b.name, title(b.name), drawing(b.name, coverOf(b.name)), b.n, () => view.k === 'home' && !query() && !tight.matches ? (drawer(false), select(b.name, true)) : open(b.name), b.name), ...b.name && view.k === 'f' && rootOf(view.v) === b.name ? unfold(b.name) : []]),
     el('button', { className: 'nav new', onclick: () => customize(null) }, icon(UI.plus), el('span', { textContent: 'New collection' })),
     ...top.length ? [el('h3', { textContent: 'Tags' }), ...top.map(([g, n]) => nav('g ' + g, g, UI.tag, n, () => go({ k: 'g', v: g })))] : []);
   $('side').scrollTop = y; marks(); if (at) navs.find(b => b.dataset.nav === at)?.focus({ preventScroll: true });
@@ -199,14 +212,42 @@ $('sideB').onclick = () => toggle('side'); $('inspB').onclick = () => toggle('in
 const option = (n, b) => { n.setAttribute('role', 'option'); n.dataset.name = b.name; n.setAttribute('aria-selected', b.name === sel); n.tabIndex = b.name === sel ? 0 : -1; n.setAttribute('aria-label', `${title(b.name)}, ${many(b.n, 'bookmark')}`); n.onclick = () => tapped(b.name); n.ondblclick = () => open(b.name); return n; };
 const book = (b, size) => option(bookEl({ name: b.name, title: title(b.name), line: many(b.n, 'link'), cover: coverOf(b.name), tag: 'button', size }), b);
 const chaptersOf = name => [...new Set(within(name).map(i => i.f.split(' / ').slice(1).join(' / ')).filter(Boolean))];
+/* Inside a book: where you are, what you opened last, the sites here, then a panel for each chapter. */
+const webby = i => /^https?:/i.test(i.u);
+const quickLink = i => { const a = el(webby(i) ? 'a' : 'span', { className: 'ql', title: i.t + '\n' + i.u, ...webby(i) && { href: i.u, target: '_blank', rel: 'noopener noreferrer', draggable: false } }, tile(i), el('span', { textContent: i.t })); a.dataset.id = i.id; return a; };
+function openAll(l) {
+  const run = () => { for (const i of l) { window.open(i.u, '_blank', 'noopener'); visited(i.id); } };
+  if (l.length > 10) ask({ head: `Open ${l.length} pages?`, text: 'Each one opens in its own browser tab.', button: 'Open all', fields: [], async done() { run(); } }); else run();
+}
+function insideBook(h) {
+  const all = within(view.v), ch = chapters(all, view.v, made), here = view.s ? all.filter(i => i.h === view.s) : all, web = here.filter(webby), at = view.v.split(' / ');
+  const b = bookEl({ name: at[0], title: title(at[0]), line: many(within(at[0]).length, 'link'), cover: coverOf(at[0]) }); b.setAttribute('aria-hidden', 'true');
+  const trail = at.slice(0, -1).flatMap((n, k) => [el('button', { textContent: n, onclick: () => go({ k: 'f', v: at.slice(0, k + 1).join(' / ') }) }), el('span', { textContent: '/' })]);
+  h.append(el('div', { className: 'about' }, b, el('div', {}, ...trail.length ? [el('nav', { className: 'trail', ariaLabel: 'Chapters above this one' }, ...trail)] : [], el('h1', { textContent: title(view.v) }),
+    el('p', { textContent: many(all.length, 'bookmark') + (ch.length ? ' in ' + many(ch.length, 'chapter') : '') }),
+    el('div', { className: 'acts' }, ...web.length > 1 && web.length <= 30 ? [el('button', { textContent: 'Open all ' + web.length, onclick: () => openAll(web) })] : [], ...view.v ? [el('button', { textContent: 'New chapter', onclick: () => newChapter(view.v) })] : [],
+      el('button', { className: 'flat', ariaLabel: 'More actions', onclick: e => bookMenu(view.v, e.currentTarget) }, icon(UI.more))))));
+  if (look === 'rows') return;
+  const top = all.length >= 12 ? sites(all) : [];
+  if (top.length) {
+    const chip = (s, n) => { const c = el('button', { className: 'chip', onclick: () => go({ k: 'f', v: view.v, ...s && s !== view.s && { s } }) }, s || 'All sites', ...n ? [el('em', { textContent: n })] : []); c.setAttribute('aria-pressed', (view.s || '') === s); return c; };
+    const first = top.slice(0, 5), rest = top.slice(5), odd = rest.find(s => s[0] === view.s); if (odd) first.push(odd);
+    h.append(el('div', { className: 'chips' }, chip(''), ...first.map(s => chip(...s)), ...rest.length ? [el('button', { className: 'chip', textContent: 'More sites', onclick: e => openMenu(rest.slice(0, 40).map(([s, n]) => ({ label: s, keys: String(n), run: () => go({ k: 'f', v: view.v, s }) })), e.currentTarget, 'More sites') })] : []));
+    h.lastChild.setAttribute('role', 'group'); h.lastChild.setAttribute('aria-label', 'Show only one site');
+  }
+  if (view.s) return;
+  const lately = all.length > 8 ? all.filter(i => opened[i.id]).sort((a, b) => opened[b.id] - opened[a.id]).slice(0, 4) : [];
+  if (lately.length) h.append(el('h2', { className: 'part', textContent: 'Opened recently' }), el('div', { className: 'again' }, ...lately.map(quickLink)));
+  if (ch.length) h.append(el('h2', { className: 'part', textContent: 'Chapters' }), el('div', { className: 'chaps' }, ...ch.map(c => {
+    const under = chapters(c.items, c.path, made), first = [...c.items].sort((a, b) => (b.f === c.path) - (a.f === c.path) || b.a - a.a).slice(0, 4);
+    const p = cloth(el('section', { className: 'chap' }, el('button', { className: 'chT', onclick: () => go({ k: 'f', v: c.path }) }, icon(UI.all), el('b', { textContent: c.name }), el('em', { textContent: c.items.length.toLocaleString() })),
+      ...first.map(quickLink), ...first.length ? [] : [el('p', { textContent: 'Empty. Drag links here.' })],
+      ...c.items.length > first.length || under.length ? [el('button', { className: 'link', textContent: under.length ? `${many(under.length, 'chapter')} inside` : `Show all ${c.items.length}`, onclick: () => go({ k: 'f', v: c.path }) })] : []), coverOf(c.path));
+    p.dataset.name = c.path; return p; })));
+}
 function hero(q) {
   const h = $('hero'); h.replaceChildren(); h.className = '';
-  if (view.k === 'f' && !q) {
-    const n = within(view.v).length, ch = chaptersOf(view.v), b = bookEl({ name: view.v, title: title(view.v), line: many(n, 'link'), cover: coverOf(view.v) });
-    b.setAttribute('aria-hidden', 'true');
-    h.append(el('div', { className: 'about' }, b, el('div', {}, el('h1', { textContent: title(view.v) }), el('p', { textContent: many(n, 'bookmark') + (ch.length ? ' in ' + many(ch.length, 'chapter') : '') }),
-      el('div', { className: 'acts' }, el('button', { textContent: view.v ? 'Rename or customize' : 'Customize cover', onclick: () => customize(view.v) }), el('button', { className: 'flat', ariaLabel: 'More actions', onclick: e => bookMenu(view.v, e.currentTarget) }, icon(UI.more)))))); return;
-  }
+  if (view.k === 'f' && !q) return insideBook(h);
   if (view.k !== 'home' && !q) return;
   let l = shelved(); if (q) l = scoped() ? [] : l.filter(b => title(b.name).toLowerCase().includes(q.toLowerCase())); if (q && !l.length) return;
   const sort = el('select', { ariaLabel: 'Sort collections' }, ...[['recent', 'Last added to'], ['name', 'By name'], ['size', 'By size']].map(([value, textContent]) => el('option', { value, textContent, selected: value === bookSort })));
@@ -224,9 +265,9 @@ function hero(q) {
 function row(i) {
   const box = el('input', { type: 'checkbox', checked: pick.has(i.id) }); box.setAttribute('aria-label', 'Select ' + i.t);
   const p = tile(i), t = p.textContent; p.classList.add('pick'); p.replaceChildren(el('span', { textContent: t }), icon(UI.check), box);
-  const web = /^https?:\/\//i.test(i.u), fav = faved(i), where = shelfOf(i);
+  const web = /^https?:\/\//i.test(i.u), fav = faved(i);
   const a = web ? el('a', { className: 'name', textContent: i.t, title: i.u, href: i.u, target: '_blank', rel: 'noopener noreferrer', draggable: false }) : el('span', { className: 'name', textContent: i.t, title: i.u });
-  const col = cloth(el('button', { className: 'col', title: i.f || 'Loose pages', onclick: () => go({ k: 'f', v: where }) }, icon(UI.all), el('span', { textContent: i.f || 'Loose pages' })), coverOf(where));
+  const col = cloth(el('button', { className: 'col', title: i.f || 'Loose pages', onclick: () => go({ k: 'f', v: i.f }) }, icon(UI.all), el('span', { textContent: view.k === 'f' && !everywhere && i.f !== view.v ? i.f.slice(view.v.length + 3) : i.f || 'Loose pages' })), coverOf(i.f));
   const tags = el('span', { className: 'tg' }, ...i.g.filter(g => g !== FAVORITE).map(g => el('button', { textContent: g, onclick: () => go({ k: 'g', v: g }) })));
   if (view.k === 'd' && keep.has(i.id)) tags.prepend(el('span', { textContent: 'Oldest copy, will be kept' }));
   const star = el('button', { className: 'flat star', ariaLabel: (fav ? 'Remove from' : 'Add to') + ' Favorites: ' + i.t, title: fav ? 'Remove from Favorites' : 'Add to Favorites', onclick: () => favorite(i) }, icon(UI.star)); star.setAttribute('aria-pressed', fav);
@@ -246,25 +287,30 @@ const seen = new IntersectionObserver(e => { if (e[0].isIntersecting && drawn < 
 function bulk() { $('bulk').hidden = !pick.size; $('picked').textContent = pick.size.toLocaleString() + ' selected'; $('list').classList.toggle('picking', !!pick.size); }
 function draw(hold) {
   const before = hold ? places() : new Map(), y = $('main').scrollTop, held = $('hero').contains(document.activeElement);
-  if (view.k === 'f' && ready && !within(view.v).length && !made.includes(view.v) || view.k === 'g' && ready && !items.some(i => i.g.includes(view.v))) view = { k: 'home' };
+  while (view.k === 'f' && ready && view.v.includes(' / ') && !within(view.v).length && !made.some(m => inside(m, view.v))) view = { k: 'f', v: parentOf(view.v) };
+  if (view.s && !within(view.v).some(i => i.h === view.s)) view = { k: 'f', v: view.v };
+  if (view.k === 'f' && ready && !within(view.v).length && !made.some(m => inside(m, view.v)) || view.k === 'g' && ready && !items.some(i => i.g.includes(view.v))) view = { k: 'home' };
   const names = books(items, made).map(b => b.name); if (!names.includes(sel)) sel = names.includes(memo('sel')) ? memo('sel') : names[0] ?? null;
   const q = query(), dup = groups(items), home = view.k === 'home' && !q, any = items.length + made.length;
-  keep = new Set(dup.map(g => g[0].id)); shown = choose();
+  const inBook = view.k === 'f' && (!q || scoped()), cards = inBook && look === 'cards';
+  keep = new Set(dup.map(g => g[0].id)); shown = choose(); $('list').className = cards ? 'cards' + (q || view.s ? ' mixed' : '') : '';
+  $('looks').hidden = !inBook; $('bCards').setAttribute('aria-pressed', look === 'cards'); $('bRows').setAttribute('aria-pressed', look === 'rows');
+  $('q').placeholder = view.k === 'f' ? 'Search ' + title(view.v) : 'Search bookmarks';
   const n = hold ? Math.max(PAGE, drawn) : PAGE; drawn = 0; last = null; $('list').replaceChildren(); sidebar(); hero(q); inspector();
   $('win').dataset.view = q ? 'q' : view.k; $('back').hidden = view.k === 'home' && !q; $('modes').hidden = !home || !any;
   $('mShelf').setAttribute('aria-pressed', mode === 'shelf'); $('mRows').setAttribute('aria-pressed', mode === 'rows');
   $('bar').hidden = !items.length || view.k === 'f' && !q && !shown.length;
-  $('head').textContent = q ? 'Results' : { home: 'Recently added', all: 'All bookmarks', fav: 'Favorites', new: 'Recently added', f: 'Bookmarks', d: 'Duplicates', g: view.v }[view.k];
-  $('count').textContent = home || view.k === 'f' && !q ? '' : q ? many(shown.length, 'match', 'matches') : shown.length.toLocaleString();
+  $('head').textContent = q ? 'Results' : { home: 'Recently added', all: 'All bookmarks', fav: 'Favorites', new: 'Recently added', f: view.s || (cards && $('hero').querySelector('.chap') ? 'Not in a chapter' : 'Bookmarks'), d: 'Duplicates', g: view.v }[view.k];
+  $('count').textContent = home ? '' : q ? many(shown.length, 'match', 'matches') : shown.length.toLocaleString();
   $('scope').hidden = !q || view.k !== 'f'; $('sHere').textContent = 'In ' + title(view.v); $('sAll').setAttribute('aria-pressed', everywhere); $('sHere').setAttribute('aria-pressed', !everywhere);
   $('viewAll').hidden = !home; $('sort').hidden = home || !!q || view.k === 'd' || view.k === 'new'; $('dedupe').hidden = view.k !== 'd' || !shown.length || !!q;
   if (shown.length) more(n);
-  else if (ready) {
+  else if (ready && !(inBook && !q && $('hero').querySelector('.chap'))) {
     const e = el('div', { className: 'empty' }), say = (h, p) => e.append(el('h2', { textContent: h }), el('p', { textContent: p }));
-    if (q) say('Nothing matches', 'Try fewer words, or part of the site’s address.');
+    if (q) { say(scoped() ? 'Nothing in ' + title(view.v) + ' matches' : 'Nothing matches', 'Try fewer words, or part of the site’s address.'); if (scoped()) e.append(el('button', { className: 'main', textContent: 'Search everywhere', onclick: () => $('sAll').click() })); }
     else if (view.k === 'd') say('No duplicates', 'Every page is saved once.');
     else if (view.k === 'fav') say('No favorites yet', 'Select the star beside any link to keep it here.');
-    else if (view.k === 'f') { say('An empty book', 'Add a link, or drag links onto this collection in the sidebar.'); e.append(el('button', { className: 'main', textContent: 'Add link', onclick: () => add() })); }
+    else if (view.k === 'f') { say('Nothing here yet', 'Add a link, or drag links onto this name in the sidebar.'); e.append(el('button', { className: 'main', textContent: 'Add link', onclick: () => add() })); }
     else { say('Fill your shelf', 'Export your bookmarks from Chrome, Safari or any browser as an HTML file and import it here. Each folder becomes a book, and pages saved twice are skipped.'); e.append(el('button', { className: 'main', textContent: 'Import bookmarks', onclick: () => $('file').click() }), el('button', { textContent: 'Add one link', onclick: () => add() })); }
     $('list').append(e);
   }
@@ -345,10 +391,7 @@ function customize(name) { // null makes a new collection
       const c = pack(editing); if (fresh || to !== name || c !== coverOf(name)) { covers = { ...covers, [to || '-']: c }; await store.covers({ [to || '-']: c }); }
       if (fresh) { made = [...made, to]; await store.made({ [to]: true }); sel = to; memo('sel', to); toast('Created ' + to); }
       else if (to !== name) {
-        const was = made.includes(name), c = {}; for (const i of within(name)) c[i.id] = { ...bare(i), f: to + i.f.slice(name.length) };
-        if (was) { made = made.map(m => m === name ? to : m); await store.made({ [name]: null, [to]: true }); }
-        if (view.k === 'f' && view.v === name) view = { k: 'f', v: to }; if (sel === name) { sel = to; memo('sel', to); }
-        if (Object.keys(c).length) await change(c, 'Renamed to ' + to, was ? () => store.made({ [name]: true, [to]: null }) : null); else toast('Renamed to ' + to);
+        if (sel === name) { sel = to; memo('sel', to); } await shift(name, to, 'Renamed to ' + to);
       }
       $('cov').close(); draw(true);
     } catch (x) { $('cE').textContent = why(x); $('cE').hidden = false; } finally { $('cS').disabled = false; }
@@ -357,12 +400,27 @@ function customize(name) { // null makes a new collection
 }
 $('cX').onclick = () => $('cov').close();
 function removeBook(name) {
-  const l = within(name), was = made.includes(name);
-  ask({ head: `Delete ${name}?`, text: l.length ? `Its ${many(l.length, 'bookmark')} will be deleted too. You can undo this for a few seconds afterwards.` : 'It has no bookmarks.', button: 'Delete collection', fields: [], async done() {
-    const c = {}; for (const i of l) c[i.id] = null; const back = was ? () => store.made({ [name]: true }) : null;
-    if (l.length) await change(c, `Deleted ${name} and ${many(l.length, 'bookmark')}`, back); if (was) { await store.made({ [name]: null }); if (!l.length) toast('Deleted ' + name, () => act(back)); }
+  const l = within(name), gone = made.filter(m => inside(m, name)), was = gone.length, flags = on => store.made(Object.fromEntries(gone.map(m => [m, on]))), what = name.includes(' / ') ? 'chapter' : 'collection';
+  ask({ head: `Delete ${title(name)}?`, text: l.length ? `Its ${many(l.length, 'bookmark')} will be deleted too. You can undo this for a few seconds afterwards.` : 'It has no bookmarks.', button: 'Delete ' + what, fields: [], async done() {
+    const c = {}; for (const i of l) c[i.id] = null; const back = was ? () => flags(true) : null;
+    if (l.length) await change(c, `Deleted ${title(name)} and ${many(l.length, 'bookmark')}`, back); if (was) { await flags(null); if (!l.length) toast('Deleted ' + title(name), () => act(back)); }
     draw(true); } });
 }
+async function shift(from, to, msg) { // moves everything under one path to another, with undo
+  const { links, names, back } = repath(items, made, from, to), some = Object.keys(names).length;
+  if (view.k === 'f' && inside(view.v, from)) view = { k: 'f', v: to + view.v.slice(from.length) };
+  if (some) { made = [...made.filter(m => names[m] !== null), ...Object.keys(names).filter(m => names[m])]; await store.made(names); }
+  if (Object.keys(links).length) await change(links, msg, some ? () => store.made(back) : null); else { toast(msg); draw(true); }
+}
+function chapterName(raw, parent, now) {
+  if (!raw || raw.includes('/')) throw new Error('Enter a name without a slash.');
+  const path = parent + ' / ' + raw; if (path !== now && chapters(items, parent, made).some(c => c.path === path)) throw new Error('There’s already a chapter with that name.');
+  return path;
+}
+const newChapter = parent => ask({ head: 'New chapter in ' + title(parent), button: 'Create chapter', fields: ['t'], async done(n) {
+  const path = chapterName(n.t, parent); made = [...made, path]; await store.made({ [path]: true }); toast('Created ' + n.t); draw(true); } });
+const renameChapter = path => ask({ head: 'Rename chapter', button: 'Rename', fields: ['t'], v: { t: title(path) }, async done(n) {
+  const to = chapterName(n.t, parentOf(path), path); if (to !== path) await shift(path, to, 'Renamed to ' + n.t); } });
 const chosen = () => items.filter(i => pick.has(i.id));
 async function drop(l) { const c = {}; for (const i of l) c[i.id] = null; await change(c, 'Deleted ' + many(l.length, 'link')); for (const i of l) pick.delete(i.id); draw(true); }
 async function moveTo(l, f) { const c = {}; for (const i of l) if (i.f !== f) c[i.id] = { ...bare(i), f }; const n = Object.keys(c).length; if (n) await change(c, `Moved ${many(n, 'link')} to ${title(f)}`); pick.clear(); draw(true); }
@@ -385,7 +443,7 @@ const hooks = {
   },
   shelf() {
     const m = $('main').getBoundingClientRect(), s = $('side').getBoundingClientRect(), mid = n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
-    return [...[...$('hero').querySelectorAll('[role=option]')].filter(n => mid(n) > m.top && mid(n) < m.bottom), ...s.right > 40 ? [...$('side').querySelectorAll('.drops')].filter(n => mid(n) > s.top && mid(n) < s.bottom) : []].map(n => ({ el: n, name: n.dataset.name }));
+    return [...[...$('hero').querySelectorAll('[role=option],.chap')].filter(n => mid(n) > m.top && mid(n) < m.bottom), ...s.right > 40 ? [...$('side').querySelectorAll('.drops')].filter(n => mid(n) > s.top && mid(n) < s.bottom) : []].map(n => ({ el: n, name: n.dataset.name }));
   },
   dock() { // no books in sight, so bring them to the hand
     if (hooks.shelf().length) return null;
@@ -409,7 +467,7 @@ $('menuB').onclick = e => openMenu([
 const help = () => { $('copied').textContent = ''; sheet($('help')); };
 addEventListener('contextmenu', e => {
   if (e.target.closest('input,dialog,.menu') || document.documentElement.classList.contains('dragging')) return;
-  const r = e.target.closest('.row'), b = e.target.closest('#hero [role=option],.about .book,#side .drops,#insp .who');
+  const r = e.target.closest('.row'), b = e.target.closest('#hero [role=option],#hero .chap,.about .book,#side .drops,#insp .who');
   if (r) { if (matchMedia('(hover:none)').matches) return; const i = items.find(x => x.id === r.dataset.id); if (i) { e.preventDefault(); linkMenu(i, e); } }
   else if (b) { e.preventDefault(); const name = b.dataset.name ?? $('insp').dataset.name; if (view.k === 'home' && !tight.matches) select(name); bookMenu(name, e); }
 });
@@ -449,7 +507,10 @@ function incoming(hex) {
 function arrive() { if (waiting && ready) { const w = waiting; waiting = null; $('help').close(); add(w); } }
 
 /* ---------- Controls ---------- */
-$('back').onclick = () => { if (query()) { $('q').value = ''; draw(); $('main').scrollTop = 0; } else go({ k: 'home' }); };
+$('back').onclick = () => { if (query()) { $('q').value = ''; draw(); $('main').scrollTop = 0; } else up(); };
+for (const [b, m] of [['bCards', 'cards'], ['bRows', 'rows']]) $(b).onclick = () => { look = m; memo('look', m); draw(true); $('main').scrollTop = 0; };
+function visited(id) { if (!id) return; delete opened[id]; opened[id] = Date.now(); const all = Object.entries(opened); if (all.length > 400) opened = Object.fromEntries(all.slice(-400)); memo('opened', JSON.stringify(opened)); }
+addEventListener('click', e => { const a = e.target.closest?.('main a[href],#insp a[href]'); if (a && !e.defaultPrevented) visited(a.closest('[data-id]')?.dataset.id); });
 $('q').oninput = () => { pick.clear(); land(); draw(); $('main').scrollTop = 0; };
 $('sort').value = memo('sort') || 'new'; if (!$('sort').value) $('sort').value = 'new';
 $('sort').onchange = () => { memo('sort', $('sort').value); draw(); };
@@ -475,10 +536,14 @@ addEventListener('keydown', e => {
   if (cmd && k === 'backspace' && !typing) { if (i) { e.preventDefault(); act(() => drop([i])); } else if (b?.dataset.name) { e.preventDefault(); removeBook(b.dataset.name); } return; }
   if (cmd || e.altKey) return;
   if (e.key === '/' && !typing) { e.preventDefault(); return search(); }
-  if (e.key === 'Escape') { if ($('win').classList.contains('drawer')) drawer(false); else if (q.value) { q.value = ''; draw(); } else if (pick.size) $('bNone').click(); else if (view.k !== 'home') go({ k: 'home' }); return; }
+  if (e.key === 'Escape') { if ($('win').classList.contains('drawer')) drawer(false); else if (q.value) { q.value = ''; draw(); } else if (pick.size) $('bNone').click(); else if (view.k !== 'home') up(); return; }
   if (e.key === 'Enter' && e.target === q) return $('list').querySelector('a.name')?.click();
   if (b) { if (e.key === 'Enter') { e.preventDefault(); return open(b.dataset.name); } const to = steer(e, [...$('hero').querySelectorAll('[role=option]')], !b.matches('.line')); if (to) select(to.dataset.name, true); return; }
   if (e.target.closest?.('#side')) { const to = steer(e, [...$('side').querySelectorAll('.nav')], false); if (to) to.focus(); return; }
+  if (r && $('list').matches('.cards') && $('list').contains(r)) { // cards: arrows go by place
+    const a = r.querySelector('a'), to = document.activeElement === a && steer(e, [...$('list').querySelectorAll('a.name')], true);
+    if (to) { if (to === a && e.key === 'ArrowUp') q.focus(); else { to.focus(); to.closest('.row').scrollIntoView({ block: 'nearest' }); } } if (to || document.activeElement === a) return;
+  }
   if (!/^Arrow(Down|Up)$/.test(e.key) || typing && e.target !== q) return;
   const l = [...document.querySelectorAll(e.target.closest?.('#insp') ? '#insp a' : '#list a.name')], at = l.indexOf(r?.querySelector('a')); if (at < 0 && e.target !== q) return;
   e.preventDefault(); if (e.key === 'ArrowUp' && at <= 0) return q.focus();
@@ -493,7 +558,7 @@ function tell() { // keeps the menu bar's list current, only when it differs
   if (k !== told) { told = k; bridge.tell('recent', { links: l }); }
 }
 window.app = {
-  add: () => add(), search, home: () => go({ k: 'home' }), go: k => go({ k }), panel: toggle, make: () => customize(null), mode: m => $(m).click(), toast,
+  add: () => add(), search, home: () => go({ k: 'home' }), go: k => go({ k }), panel: toggle, make: () => customize(null), mode: m => $(view.k !== 'f' ? m : m === 'mShelf' ? 'bCards' : 'bRows').click(), toast,
   import: imported, importHtml: text => act(() => importHtml(text)), export: () => exportAll(), help: () => help(), incoming,
   quickSetup: () => { $('qE').hidden = true; sheet($('qs')); }, quickIs: on => { quick = on; },
   async quickSave(u, t) { // false if it was saved before

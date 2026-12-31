@@ -99,12 +99,33 @@ export function find(list, q) {
 // Top-level folders, most recently saved to first. Links with no folder make a book named "".
 // `made` names collections created by hand, which stay on the shelf while empty.
 export function books(items, made = []) {
-  const m = new Map(made.map(name => [name, { name, n: 0, last: 0 }]));
+  const m = new Map(made.filter(f => !f.includes(' / ')).map(name => [name, { name, n: 0, last: 0 }]));
   for (const i of items) {
     const name = i.f.split(' / ')[0], b = m.get(name) || m.set(name, { name, n: 0, last: 0 }).get(name);
     b.n++; b.last = Math.max(b.last, i.a);
   }
   return [...m.values()].sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
+}
+
+// The chapters directly under a collection or chapter. Each holds every link below it. `made` may name empty ones.
+export function chapters(items, path, made = []) {
+  const m = new Map(), at = path + ' / ';
+  const put = f => { if (!path || !f.startsWith(at)) return null; const name = f.slice(at.length).split(' / ')[0], p = at + name; return m.get(p) || m.set(p, { path: p, name, items: [] }).get(p); };
+  made.forEach(put); for (const i of items) put(i.f)?.items.push(i);
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+}
+// Sites with more than one link here, busiest first.
+export function sites(items) {
+  const m = new Map(); for (const i of items) if (/^https?:/i.test(i.u)) m.set(i.h, (m.get(i.h) || 0) + 1);
+  return [...m].filter(s => s[1] > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+// Changes that put everything under one path under another; `to` may be the parent, which removes a chapter but keeps its links.
+export function repath(items, made, from, to) {
+  const move = f => to + f.slice(from.length), links = {}, names = {}, back = {};
+  for (const i of items) if (inside(i.f, from)) links[i.id] = { ...bare(i), f: move(i.f) };
+  for (const f of made) if (inside(f, from)) { names[f] = null; back[f] = true; }
+  for (const f of Object.keys(back)) { const n = move(f); if (!made.includes(n)) { names[n] = true; back[n] = null; } else if (n in back) names[n] = true; }
+  return { links, names, back };
 }
 
 // Reads a parsed bookmarks file. `rows` is [{u, t, path, tags, added}].

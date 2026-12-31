@@ -41,6 +41,7 @@ export function iconFor(name) {
 }
 
 export const UI = {
+  grid: '<rect x="4" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="13" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="4" y="13" width="7" height="6.5" rx="1.5"/><rect x="13" y="13" width="7" height="6.5" rx="1.5"/>',
   sidebar: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14M6 8.5h1M6 11.5h1"/>', inspector: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14.5 5v14M17 8.5h1M17 11.5h1"/>',
   shelf: '<path d="M4 5h4v13H4zM8 7h4v11H8zM13.2 7.8l3.6-1.1 3.2 10.7-3.6 1.1zM3 20.5h18"/>', rows: '<path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>',

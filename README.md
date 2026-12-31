@@ -24,7 +24,9 @@ Requires macOS 14.5 or later, on an Apple chip or Intel Mac.
 - **Brings in what you have:** export your bookmarks from Chrome, Safari, Firefox or any other browser as an HTML
   file, then choose File > Import Bookmarks. Each folder becomes a book, and pages saved twice are skipped.
 - **Shelf or list:** click a book to see its links beside it, double-click to open it, and drag links between books.
-- **Finds things:** search every name, address, tag and collection at once (⌘F). Favorites, tags and Recently Added
+- **Books with chapters:** folders inside a collection become chapters you can open, add, rename and drag links into. Each
+  book shows what you opened last and can be narrowed to one site. See its links as cards or as one list.
+- **Finds things:** search the open book, or everything by name, address, tag and collection (⌘F). Favorites, tags and Recently Added
   are in the sidebar.
 - **Covers:** 8 colors, 8 designs and 30 sidebar icons. New collections get one that suits their name.
 - **Tidies up:** finds duplicate links, and tags, moves or deletes many at once. Deleting can be undone.

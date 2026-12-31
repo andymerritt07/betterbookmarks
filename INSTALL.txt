@@ -1,0 +1,45 @@
+BETTERBOOKMARKS: INSTALLATION
+=============================
+
+Requirements: any Mac (Apple chip or Intel) running macOS 14.5 or later.
+
+
+1. INSTALL
+----------
+EASIEST: open Terminal (Applications > Utilities > Terminal), paste this
+line and press Return. It installs or updates BetterBookmarks and opens it,
+and you can skip step 2:
+
+    curl -fsSL https://raw.githubusercontent.com/andymerritt07/betterbookmarks/main/install.sh | bash
+
+Or by hand:
+1. Download BetterBookmarks.zip from
+   https://github.com/andymerritt07/betterbookmarks/releases/latest
+   and double-click it to unzip it.
+2. Drag "BetterBookmarks" into your Applications folder.
+
+
+2. ALLOW IT TO OPEN (first time only)
+-------------------------------------
+BetterBookmarks isn't from the App Store, so macOS blocks it the first time.
+
+1. Double-click BetterBookmarks. When macOS says it can't be opened, click Done.
+2. Open System Settings > Privacy & Security.
+3. Scroll down and click "Open Anyway" next to BetterBookmarks.
+
+
+3. BRING IN YOUR BOOKMARKS
+--------------------------
+Export them from your browser as an HTML file:
+  Chrome    Bookmark Manager > three-dot menu > Export bookmarks
+  Safari    File > Export > Bookmarks
+  Firefox   Bookmarks > Manage Bookmarks > Import and Backup > Export to HTML
+Then in BetterBookmarks choose File > Import Bookmarks.
+
+
+4. UPDATING OR REMOVING
+-----------------------
+- Update: it checks by itself and asks first. You can also choose
+  BetterBookmarks > Check for Updates.
+- Remove: quit it and drag it from Applications to the Trash. Your library
+  stays in ~/Library/Application Support/BetterBookmarks until you delete it.

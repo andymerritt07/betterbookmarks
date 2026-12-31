@@ -1,0 +1,26 @@
+/* Every shared value lives here. Components use these names and no raw colours, shadows or timings of their own. */
+:root{color-scheme:light dark;
+  /* Colour: cool slate, one indigo accent. Each pair is light, dark. */
+  --bg:light-dark(#fff,#1a1c26);--panel:light-dark(#f4f5fa,#20222e);--bar:light-dark(#fbfbfe,#232632);--raise:light-dark(#fff,#323647);--raise-hi:light-dark(#eef0f8,#3c4156);
+  --hover:light-dark(#1e21400d,#ffffff0f);--select:light-dark(#e3e3fd,#3f3f80);--field:light-dark(#fff,#171923);--float:light-dark(#ffffffeb,#2c3040eb);--sheet:light-dark(#fff,#262936);
+  --ink:light-dark(#1b1d2b,#f3f4fa);--soft:light-dark(#585d75,#b0b5c9);--faint:light-dark(#696e87,#9095ad);--line:light-dark(#1e214017,#ffffff14);--edge:light-dark(#1e21402e,#ffffff26);
+  --accent:light-dark(#5450cf,#a5a2ff);--accent-hi:light-dark(#403cb8,#c3c1ff);--fill:#5f5bd8;--fill-hi:#6e6ae6;--on-fill:#fff;--glow:light-dark(#5450cf33,#8f8bff40);
+  --danger:light-dark(#b3263a,#ff9aa5);--delete:#c23b50;--scrim:light-dark(#1b1d2b66,#0009);--mix:light-dark(#000,#fff);
+  /* Type: the system's own */
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  --t-s:12px;--t:13.5px;--t-l:15px;--t-title:20px;
+  /* Space and shape */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --r-s:6px;--r:8px;--r-l:12px;--bar-h:56px;--side-w:228px;--insp-w:296px;--hit:32px;--row:46px;
+  /* Shadow */
+  --sh-book:0 1px 2px #0000002e,0 5px 12px -3px light-dark(#1b1d2b47,#0007);
+  --sh-book-up:0 2px 3px #0000002e,0 14px 24px -6px light-dark(#1b1d2b59,#000a);
+  --sh-pop:0 18px 50px light-dark(#1b1d2b38,#0009),0 2px 8px #0000001f,0 0 0 1px var(--edge);
+  --sh-press:0 0 0 1px var(--line),0 1px 2px light-dark(#1b1d2b1f,#0005);
+  /* Motion */
+  --spring:linear(0,.052,.165,.298,.427,.543,.641,.722,.787,.838,.878,.908,.932,.949,.963,.972,.98,.985,.989,.992,.994,.996,.997,.998,1);
+  --toss:linear(0,.081,.259,.461,.645,.794,.902,.973,1.014,1.033,1.038,1.036,1.029,1.021,1.014,1.008,1.004,1.001,1);
+  --quick:.12s ease-out;--move:.45s var(--spring)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media(pointer:coarse){:root{--t-s:13px;--t:16px;--t-l:17px;--hit:44px;--row:60px}}
+@media(prefers-contrast:more){:root{--soft:var(--ink);--faint:var(--ink);--line:light-dark(#0008,#fff7);--edge:light-dark(#000b,#fffa)}}

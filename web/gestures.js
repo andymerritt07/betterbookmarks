@@ -15,10 +15,10 @@ function eatClick() {
   addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60);
 }
 
-/* hooks: ids(row) -> ids, card(row, count) -> element, shelf() -> [{el, name}], dock() -> element or null, drop(ids, name), remove(row), swipe: false to switch rows' swiping off */
+/* hooks: ids(row) -> ids, card(row, count) -> element, targets() -> [{el, name}], side: the element that holds them, show() -> brings it out and returns how to hide it, or null, drop(ids, name), remove(row), swipe: false to switch rows' swiping off */
 export function gestures(list, hooks) {
   let g = null; // the gesture in progress
-  const at = (books, x, y) => books.find(({ el }) => { const r = el.getBoundingClientRect(); return x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8; });
+  const at = (books, x, y) => { const s = hooks.side.getBoundingClientRect(); return y < s.top || y > s.bottom ? undefined : books.find(({ el }) => { const r = el.getBoundingClientRect(); return x > r.left - 8 && x < r.right + 8 && y > r.top && y <= r.bottom; }); };
 
   function lift() {
     const { row } = g, r = row.getBoundingClientRect();
@@ -33,31 +33,30 @@ export function gestures(list, hooks) {
     card.style.transformOrigin = `${g.ox}px ${g.oy}px`; put(); card.ss.to(1.04, { response: .25 });
     for (const id of g.ids) list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.classList.add('lifted');
     document.documentElement.classList.add('dragging'); buzz(8);
-    g.dock = hooks.dock(); if (g.dock) { document.body.append(g.dock); g.dock.offsetWidth; g.dock.classList.add('up'); }
-    g.books = g.dock ? [...g.dock.querySelectorAll('.book')].map(el => ({ el, name: el.dataset.name })) : hooks.shelf();
+    g.hide = hooks.show(); g.books = hooks.targets();
     card.regrab = e => { // caught on its way home
       if (g) return; e.preventDefault();
       g = { ...card.g, x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType, mode: 'drag', t: tracker(), ox: e.clientX - c.x, oy: e.clientY - c.y };
       card.sx.set(c.x); card.sy.set(c.y); document.documentElement.classList.add('dragging');
-      g.dock = hooks.dock(); if (g.dock) { document.body.append(g.dock); g.dock.offsetWidth; g.dock.classList.add('up'); g.books = [...g.dock.querySelectorAll('.book')].map(el => ({ el, name: el.dataset.name })); } else g.books = hooks.shelf();
+      g.hide = hooks.show(); g.books = hooks.targets(); pan();
     };
     card.addEventListener('pointerdown', card.regrab);
     pan();
   }
-  function pan() { // near an end of the tray, it scrolls to show more books
-    if (!g?.dock || g.mode !== 'drag') return;
-    const r = g.dock.getBoundingClientRect(), d = g.x < r.left + 48 ? g.x - r.left - 48 : g.x > r.right - 48 ? g.x - r.right + 48 : 0;
-    if (g.y > r.top && d) { g.dock.firstElementChild.scrollLeft += d / 5; aim(); }
+  function pan() { // near the top or bottom of the sidebar, it scrolls to reach more collections
+    if (g?.mode !== 'drag') return;
+    const r = hooks.side.getBoundingClientRect(), d = g.y < r.top + 44 ? g.y - r.top - 44 : g.y > r.bottom - 44 ? g.y - r.bottom + 44 : 0;
+    if (d && g.x > r.left && g.x < r.right) { hooks.side.scrollTop += Math.max(-44, Math.min(44, d)) / 5; aim(); }
     requestAnimationFrame(pan);
   }
   function aim() { const b = at(g.books, g.x, g.y); if (b !== g.over) { g.over?.el.classList.remove('drop'); b?.el.classList.add('drop'); g.over = b; g.card.ss.to(b ? .55 : 1.04, { response: .28 }); } }
   function release(cancel) {
-    const { card, ids, dock, books } = g, [vx, vy] = g.t.velocity(performance.now()), fast = Math.hypot(vx, vy) > 350;
+    const { card, ids, hide, books } = g, [vx, vy] = g.t.velocity(performance.now()), fast = Math.hypot(vx, vy) > 350;
     let hit = !cancel && at(books, g.x, g.y);
-    if (!hit && !cancel && fast) { // thrown: the book nearest to where it would land
+    if (!hit && !cancel && fast) { // thrown: the collection nearest to where it would land
       const px = g.x + project(vx, .994), py = g.y + project(vy, .994);
       const far = books.map(b => { const r = b.el.getBoundingClientRect(); return [Math.hypot(r.left + r.width / 2 - px, r.top + r.height / 2 - py), b]; }).sort((a, b) => a[0] - b[0])[0];
-      if (far && far[0] < 170) hit = far[1];
+      if (far && far[0] < 120) hit = far[1];
     }
     g.over?.el.classList.remove('drop'); document.documentElement.classList.remove('dragging');
     const settle = () => { card.remove(); for (const r of list.querySelectorAll('.lifted')) r.classList.remove('lifted'); };
@@ -74,7 +73,7 @@ export function gestures(list, hooks) {
       card.sy.to(home ? home.top : card.state.y, { velocity: vy, damping: fast ? .82 : 1, rest: settle });
       if (!home) card.so.to(0, { rest: settle });
     }
-    if (dock) { dock.classList.remove('up'); setTimeout(() => dock.remove(), 500); }
+    if (hide) setTimeout(hide, hit ? 420 : 0);
     g = null; eatClick();
   }
 

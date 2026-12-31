@@ -32,7 +32,7 @@ final class MainWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDe
         web.navigationDelegate = self
         web.uiDelegate = self
         let back = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.102, green: 0.110, blue: 0.149, alpha: 1) : .white }
+            ? NSColor(srgbRed: 0.114, green: 0.114, blue: 0.122, alpha: 1) : .white }
         web.underPageBackgroundColor = back
         window.backgroundColor = back
         window.title = "BetterBookmarks"

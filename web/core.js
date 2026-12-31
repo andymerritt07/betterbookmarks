@@ -1,23 +1,18 @@
 // Pure logic: no page, no storage. Covered by core.test.mjs.
-// Cover colour, lettering, and the colour its artwork is mixed from. Positions are saved with each cover, so never reorder them.
-export const COVERS = [
-  ['#1f5350', '#f2faf6', '#9ad6bd'], ['#2f4a80', '#f1f5fd', '#94b6ee'], ['#5d4a5e', '#fbf3f7', '#dcbcc9'], ['#37378a', '#f3f3ff', '#9d99ff'],
-  ['#793b36', '#fdf3ef', '#f6a88c'], ['#543768', '#f9f2fd', '#cfa5e4'], ['#3b475f', '#f3f6fb', '#a9bad6'], ['#1b5067', '#effafd', '#8fd0e4'],
-];
 // A favorite is an ordinary link with this tag, so it survives export, import and older versions.
 export const FAVORITE = 'favorite';
 export const hash = s => {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619);
   h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
-  return (h ^ h >>> 16) >>> 0; // mixed, so similar names still get different covers
+  return (h ^ h >>> 16) >>> 0; // mixed, so similar names still get different colours
 };
 
-// A cover is one number: colour + 8 x shape. New books take whatever the shelf uses least.
+// A new collection takes the colour used least. (The saved number also has a second part, from when these were drawn as covers.)
 export function newCovers(names, covers) {
   const out = {}, used = Object.values(covers).filter(Number.isInteger).map(c => c & 63); // ignore chosen icons
   for (const name of names) {
-    const h = hash(name || 'Loose pages');
+    const h = hash(name || 'Unsorted');
     const least = (part, seed, ok = () => true) => {
       const n = Array(8).fill(0); for (const c of used) n[part(c) & 7]++;
       const can = n.map((_, i) => i).filter(ok), from = can.length ? can : n.map((_, i) => i);

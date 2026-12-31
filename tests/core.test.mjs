@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { link, same, tagsOf, pathOf, readLinks, dedupe, find, books, chapters, sites, repath, planImport, exportHtml, newCovers, COVERS } from '../web/core.js';
+import { link, same, tagsOf, pathOf, readLinks, dedupe, find, books, chapters, sites, repath, planImport, exportHtml, newCovers } from '../web/core.js';
+import { COLORS, pack, unpack } from '../web/look.js';
 import { ICONS, iconFor } from '../web/icons.js';
 const mk = o => readLinks(o);
 test('only web addresses are accepted', () => {
@@ -29,27 +30,26 @@ test('import skips scripts and repeats, drops browser roots; export escapes', ()
   const l = mk(p.changes); assert.equal(l[0].f, 'A-B'); assert.equal(l[0].a, 10000);
   const h = exportHtml(l); assert.match(h, /&lt;b&gt;&amp;&quot;/); assert.match(h, /TAGS="q"/);
 });
-test('cover text is readable', () => {
+test('white shows clearly on every collection colour', () => {
   const L = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-  for (const [a, b] of COVERS) { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); assert.ok((x + .05) / (y + .05) >= 4.5, a + b); }
+  for (const [name, a] of COLORS) assert.ok(1.05 / (L(a) + .05) >= 3, name);
 });
-test('a shelf uses every colour and shape before repeating one', () => {
-  const c = Object.values(newCovers('abcdefgh'.split(''), {}));
-  assert.equal(new Set(c.map(x => x & 7)).size, 8); assert.equal(new Set(c.map(x => x >> 3)).size, 8);
+test('every colour is used before one repeats', () => {
+  assert.equal(new Set(Object.values(newCovers('abcdefgh'.split(''), {})).map(x => x & 7)).size, 8);
 });
-test('no two of the first 64 books look the same', () => {
-  const c = Object.values(newCovers(Array.from({ length: 64 }, (_, i) => 'Book ' + i), {})); assert.equal(new Set(c).size, 64);
+test('a changed look keeps the parts it does not touch', () => {
+  for (const n of [0, 9 + 64 * 5, 63]) assert.equal(pack(unpack(n)), n);
 });
 test('collections made by hand stay while empty, and are not doubled', () => {
   const l = mk({ a: { u: 'https://a.com', f: 'R / X', a: 5 } }); assert.deepEqual(books(l, ['R', 'New']).map(b => [b.name, b.n]), [['R', 1], ['New', 0]]);
 });
-test('a chosen icon does not upset how new covers are spread', () => {
+test('a chosen icon does not upset how new colours are spread', () => {
   const c = Object.values(newCovers(['b', 'c'], { a: 9 + 64 * 5 })); assert.ok(c.every(x => x < 64 && (x & 7) !== 1 && x >> 3 !== 1));
 });
 test('icons suit the name, whole words only', () => {
   const n = s => ICONS[iconFor(s)][0];
   assert.deepEqual(['Networking', 'Work', 'Personal', 'Home Projects', 'Recipes', 'Reading', 'Photography', 'Travel'].map(n), ['Network', 'Briefcase', 'Person', 'House', 'Fork and spoon', 'Open book', 'Camera', 'Plane']);
-  assert.equal(n('Homework'), 'Bookmark'); assert.equal(n('Zzz'), 'Bookmark'); assert.equal(n(''), 'Loose pages');
+  assert.equal(n('Homework'), 'Bookmark'); assert.equal(n('Zzz'), 'Bookmark'); assert.equal(n(''), 'Pages');
 });
 
 test('chapters nest, count everything below, and can be empty', () => {

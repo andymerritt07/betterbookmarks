@@ -1,10 +1,10 @@
 # BetterBookmarks
 
-A bookmark manager for the Mac. Every collection is a book on a shelf, with a cover you can design.
+A bookmark manager for the Mac. Your folders are on the left, and your links are beside them with a picture from each site.
 
 It's a standalone app. There's no account, and your bookmarks stay in one file on your Mac.
 
-![The BetterBookmarks window: collections as illustrated book covers, with a sidebar and an inspector](docs/screenshot.png)
+![The BetterBookmarks window: a tree of collections, and a list of links with pictures](docs/screenshot.png)
 
 ## Install or update
 
@@ -22,13 +22,11 @@ Requires macOS 14.5 or later, on an Apple chip or Intel Mac.
 ## What it does
 
 - **Brings in what you have:** export your bookmarks from Chrome, Safari, Firefox or any other browser as an HTML
-  file, then choose File > Import Bookmarks. Each folder becomes a book, and pages saved twice are skipped.
-- **Shelf or list:** click a book to see its links beside it, double-click to open it, and drag links between books.
-- **Books with chapters:** folders inside a collection become chapters you can open, add, rename and drag links into. Each
-  book shows what you opened last and can be narrowed to one site. See its links as cards or as one list.
-- **Finds things:** search the open book, or everything by name, address, tag and collection (⌘F). Favorites, tags and Recently Added
-  are in the sidebar.
-- **Covers:** 8 colors, 8 designs and 30 sidebar icons. New collections get one that suits their name.
+  file, then choose File > Import Bookmarks. Your folders stay as they are, and pages saved twice are skipped.
+- **Collections inside collections:** the sidebar shows your folders as a tree, as deep as you like. Drag links onto any of
+  them, and give each one its own color and icon.
+- **Three views:** a list with pictures, cards, or one-line headlines. Sort them, or show only one site.
+- **Finds things:** search the open collection, or everything, by name, address, tag and collection (⌘F).
 - **Tidies up:** finds duplicate links, and tags, moves or deletes many at once. Deleting can be undone.
 - **Saves from any browser:** add the bookmarks bar button from Help > Save from a Browser. Or turn on Quick Save and
   press ⌥⇧S in Chrome, Safari, Edge, Brave, Arc or Vivaldi.
@@ -37,7 +35,10 @@ Requires macOS 14.5 or later, on an Apple chip or Intel Mac.
 ## Your data
 
 Your library is `~/Library/Application Support/BetterBookmarks/library.json`. The `Backups` folder next to it keeps a
-copy from each of the last 14 days it changed. The only thing the app looks up online is whether GitHub has a newer version.
+copy from each of the last 14 days it changed. The app goes online for two things: to ask GitHub
+whether there's a newer version, and to get the picture for each link you scroll to. Pictures come straight from the saved site,
+without cookies or any service in between, and are kept in `~/Library/Caches`. Addresses on a private network are never contacted.
+You can turn site pictures off in the ••• menu.
 
 ## Build & run
 

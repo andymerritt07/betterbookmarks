@@ -2,33 +2,27 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>BetterBookmarks</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<div id="win" class="side insp">
-<header id="top">
-  <div id="brand"><span id="logo" data-ui="book">BetterBookmarks</span><button id="sideB" class="flat" data-ui="sidebar" aria-label="Show or hide the sidebar" title="Sidebar" aria-controls="side"></button></div>
-  <div id="tools">
-    <button id="back" class="flat" data-ui="back" aria-label="Back" title="Back" hidden></button>
-    <div id="modes" class="seg" role="group" aria-label="Show collections as"><button id="mShelf" data-ui="shelf" aria-label="Bookshelf" title="Bookshelf"></button><button id="mRows" data-ui="rows" aria-label="List" title="List"></button></div>
-    <div id="looks" class="seg" role="group" aria-label="Show links as" hidden><button id="bCards" data-ui="grid" aria-label="Cards" title="Cards"></button><button id="bRows" data-ui="rows" aria-label="List of everything" title="List of everything"></button></div>
-    <label id="find" data-ui="search"><input id="q" type="search" placeholder="Search bookmarks" aria-label="Search bookmarks" autocomplete="off" autocapitalize="off" spellcheck="false"><kbd id="qK">⌘F</kbd></label>
-    <button id="add" class="main" data-ui="plus"><span>Add link</span></button>
-    <button id="menuB" class="flat" data-ui="more" aria-label="More" title="More" aria-haspopup="menu"></button>
-    <button id="inspB" class="flat" data-ui="inspector" aria-label="Show or hide the inspector" title="Inspector" aria-controls="insp"></button>
-  </div>
-</header>
+<div id="win" class="side">
+<div id="brand"><button id="sideB" class="flat" data-ui="sidebar" aria-label="Show or hide the sidebar" title="Sidebar" aria-controls="side"></button></div>
 <nav id="side" aria-label="Collections"></nav><div id="scrim"></div>
+<header id="tools">
+  <label id="find" data-ui="search"><input id="q" type="search" placeholder="Search bookmarks" aria-label="Search bookmarks" autocomplete="off" autocapitalize="off" spellcheck="false"><kbd id="qK">⌘F</kbd></label>
+  <button id="add" class="main" data-ui="plus"><span>Add</span></button>
+  <button id="menuB" class="flat" data-ui="more" aria-label="More" title="More" aria-haspopup="menu"></button>
+</header>
 <main id="main" tabindex="-1">
   <p id="note" role="status">Loading your bookmarks</p>
-  <section id="hero" aria-label="Collections"></section>
-  <div id="bar"><h2 id="head"></h2><p id="count" aria-live="polite"></p>
-    <div id="scope" class="seg" role="group" aria-label="Search in" hidden><button id="sAll">Everywhere</button><button id="sHere"></button></div>
-    <button id="dedupe" class="main" hidden>Delete extra copies</button><button id="viewAll" class="link" data-ui-end="next" hidden>View all</button>
-    <select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">By name</option><option value="site">By site</option></select></div>
+  <div id="bar"><div id="where"></div><p id="count" aria-live="polite"></p><button id="colB" class="flat" data-ui="more" aria-label="Collection actions" title="Collection actions" aria-haspopup="menu"></button><i></i>
+    <div id="scope" class="seg" role="group" aria-label="Search in" hidden><button id="sHere"></button><button id="sAll">Everywhere</button></div>
+    <button id="dedupe" class="main" hidden>Delete extra copies</button>
+    <button id="siteB" class="pull" aria-haspopup="menu"><span>All sites</span></button>
+    <select id="sort" class="pull" aria-label="Sort by"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="seen">Recently opened</option><option value="name">By name</option><option value="site">By site</option></select>
+    <div id="looks" class="seg" role="group" aria-label="View as"><button data-look="list" data-ui="rows" aria-label="List" title="List"></button><button data-look="cards" data-ui="grid" aria-label="Cards" title="Cards"></button><button data-look="headlines" data-ui="lines" aria-label="Headlines" title="Headlines"></button></div></div>
   <div id="list"></div><div id="more"></div>
 </main>
-<aside id="insp" aria-label="Selected collection"></aside>
 </div>
 <div id="bulk" role="toolbar" aria-label="Selected links" hidden><b id="picked"></b><button id="bAll">Select all</button><button id="bTag">Tag</button><button id="bMove">Move</button><button id="bDel">Delete</button><button id="bNone">Done</button></div>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
@@ -36,13 +30,12 @@
 <dialog id="dlg" aria-labelledby="dT"><form id="form" novalidate><h2 id="dT"></h2><p id="dP" hidden></p>
   <label data-f="u">Address<input id="fU" type="url" inputmode="url" placeholder="https://" autocomplete="off"></label>
   <label data-f="t">Name<input id="fT" autocomplete="off"></label>
-  <label data-f="f">Collection<input id="fF" list="dlF" placeholder="Loose pages" autocomplete="off"><small>Use a slash for a chapter, such as Recipes / Baking</small></label>
+  <label data-f="f">Collection<input id="fF" list="dlF" placeholder="Unsorted" autocomplete="off"><small>Use a slash for a chapter, such as Recipes / Baking</small></label>
   <label data-f="g">Tags, separated by commas<input id="fG" placeholder="dinner, weeknight" autocomplete="off" autocapitalize="off"></label>
   <p class="err" id="dE" role="alert" hidden></p><div class="end"><button type="button" id="dX">Cancel</button><button class="main" id="dS"></button></div></form></dialog>
-<dialog id="cov" aria-labelledby="cT"><form id="covF" novalidate><div id="cP" aria-hidden="true"></div>
-  <div><h2 id="cT"></h2><label id="cNL">Name<input id="cN" autocomplete="off" maxlength="80"></label>
-  <fieldset><legend>Color</legend><div id="cC" class="opts"></div></fieldset><fieldset><legend>Design</legend><div id="cD" class="opts"></div></fieldset><fieldset><legend>Sidebar icon</legend><div id="cI" class="opts"></div></fieldset>
-  <p class="err" id="cE" role="alert" hidden></p><div class="end"><button type="button" id="cX">Cancel</button><button class="main" id="cS">Save cover</button></div></div></form></dialog>
+<dialog id="cov" aria-labelledby="cT"><form id="covF" novalidate><h2 id="cT"></h2><div id="cP" aria-hidden="true"></div><label>Name<input id="cN" autocomplete="off" maxlength="80"></label>
+  <fieldset><legend>Color</legend><div id="cC" class="opts"></div></fieldset><fieldset><legend>Icon</legend><div id="cI" class="opts"></div></fieldset>
+  <p class="err" id="cE" role="alert" hidden></p><div class="end"><button type="button" id="cX">Cancel</button><button class="main" id="cS"></button></div></form></dialog>
 <dialog id="help" aria-labelledby="hT"><h2 id="hT">Save from a browser</h2>
   <h3>From the bookmarks bar</h3><p>Drag this button onto your bookmarks bar. Click it on any page to save that page here.</p>
   <div class="grab"><a id="mark" draggable="true">Save to BetterBookmarks</a><button id="copy">Copy its code</button></div><p id="copied" role="status"></p>
@@ -50,7 +43,7 @@
   <h3>From any app</h3><p>Copy a link, come back here and press ⌘V.</p>
   <div class="end"><button class="main" id="hX">Done</button></div></dialog>
 <dialog id="qs" aria-labelledby="qT"><h2 id="qT">Save the tab you’re on</h2>
-  <p>Press <kbd>⌥ ⇧ S</kbd> in Chrome, Safari, Edge, Brave, Arc or Vivaldi and the page lands in Loose pages. Your latest links also sit in the menu bar.</p>
+  <p>Press <kbd>⌥ ⇧ S</kbd> in Chrome, Safari, Edge, Brave, Arc or Vivaldi and the page lands in Unsorted. Your latest links also sit in the menu bar.</p>
   <p>The first time, your Mac asks whether BetterBookmarks may control your browser. That’s how it reads the tab’s address, and it only does so when you press the shortcut or choose Save This Tab.</p>
   <p id="qE" class="err" role="alert" hidden></p>
   <div class="end"><button id="qX">Not now</button><button class="main" id="qY">Turn on</button></div></dialog>

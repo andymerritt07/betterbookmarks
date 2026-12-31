@@ -88,14 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             page("Find", ["search"], "f"),
         ])
         _ = menu("View", [
-            page("As Bookshelf", ["mode", "mShelf"]), page("As List", ["mode", "mRows"]), .separator(),
-            page("Show or Hide Sidebar", ["panel", "side"], "s", [.command, .control]),
-            page("Show or Hide Inspector", ["panel", "insp"], "i", [.command, .option]), .separator(),
+            page("As List", ["mode", "list"]), page("As Cards", ["mode", "cards"]), page("As Headlines", ["mode", "headlines"]), .separator(),
+            page("Show or Hide Sidebar", ["panel", "side"], "s", [.command, .control]), .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen), "f", [.command, .control]),
         ])
         _ = menu("Go", [
-            page("Library", ["home"], "1"), page("All Bookmarks", ["go", "all"], "2"), page("Favorites", ["go", "fav"], "3"),
-            page("Recently Added", ["go", "new"], "4"), .separator(), page("Duplicates", ["go", "d"]),
+            page("All Bookmarks", ["go", "all"], "1"), page("Unsorted", ["go", "f", ""], "2"), page("Favorites", ["go", "fav"], "3"), .separator(), page("Duplicates", ["go", "d"]),
         ])
         NSApp.windowsMenu = menu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize), "m"), item("Zoom", #selector(NSWindow.performZoom)),

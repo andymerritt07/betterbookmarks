@@ -30,7 +30,7 @@ export const ICONS = [
   ['Paw', 'pets pet dog dogs cat cats animals', '<ellipse cx="7" cy="10" rx="1.7" ry="2.2"/><ellipse cx="17" cy="10" rx="1.7" ry="2.2"/><ellipse cx="10.2" cy="6.5" rx="1.6" ry="2.2"/><ellipse cx="13.8" cy="6.5" rx="1.6" ry="2.2"/><path d="M12 12c-2.5 0-5 3-5 5 0 1.5 1 2.3 2.3 2.3 1.1 0 1.6-.5 2.7-.5s1.6.5 2.7.5c1.3 0 2.3-.8 2.3-2.3 0-2-2.5-5-5-5z"/>'],
   ['Bulb', 'ideas idea research science ai technology tech', '<path d="M9 16.5c0-1.7-3-3-3-6.7a6 6 0 0 1 12 0c0 3.7-3 5-3 6.7zM9.5 19h5M10.5 21h3"/>'],
   ['Child', 'kids children baby parenting toys', '<circle cx="12" cy="13" r="7"/><path d="M12 6c0-1.5 1-2.5 2.5-2.5M9.5 12h.01M14.5 12h.01M9.5 15.5c1.5 1.3 3.5 1.3 5 0"/>'],
-  ['Loose pages', '', '<path d="M8 3.5h7l4 4V17H8zM15 3.5v4h4M8 7H5v13.5h10V17"/>'],
+  ['Pages', '', '<path d="M8 3.5h7l4 4V17H8zM15 3.5v4h4M8 7H5v13.5h10V17"/>'],
 ];
 const LOOSE = ICONS.length - 1;
 export function iconFor(name) {
@@ -41,6 +41,8 @@ export function iconFor(name) {
 }
 
 export const UI = {
+  twist: '<path d="m9.5 7 5 5-5 5"/>', inbox: '<path d="M4 13.5 6.5 6h11l2.5 7.5V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13.5h4.5l1.2 2.2h4.6l1.2-2.2H20"/>', mark: '<path d="M7 4.5h10v15l-5-3.6-5 3.6z"/>',
+  server: '<rect x="4" y="5" width="16" height="6" rx="1.5"/><rect x="4" y="13" width="16" height="6" rx="1.5"/><path d="M7.5 8h.01M7.5 16h.01"/>', file: '<path d="M7 3.5h7l4 4V20.500H7zM14 3.500v4h4"/>', lines: '<path d="M4 6.500h16M4 12h16M4 17.500h16"/>',
   grid: '<rect x="4" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="13" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="4" y="13" width="7" height="6.5" rx="1.5"/><rect x="13" y="13" width="7" height="6.5" rx="1.5"/>',
   sidebar: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14M6 8.5h1M6 11.5h1"/>', inspector: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14.5 5v14M17 8.5h1M17 11.5h1"/>',
   shelf: '<path d="M4 5h4v13H4zM8 7h4v11H8zM13.2 7.8l3.6-1.1 3.2 10.7-3.6 1.1zM3 20.5h18"/>', rows: '<path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
